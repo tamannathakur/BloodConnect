@@ -4,14 +4,20 @@ import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 function inferExpoDevHost() {
-  const hostUri =
-    Constants.expoConfig?.hostUri ||
-    Constants.manifest2?.extra?.expoClient?.hostUri ||
-    Constants.manifest?.debuggerHost;
+  const hostUriCandidates = [
+    Constants.expoConfig?.hostUri,
+    Constants.manifest2?.extra?.expoClient?.hostUri,
+    Constants.manifest?.debuggerHost,
+    Constants.expoGoConfig?.debuggerHost,
+    Constants.expoGoConfig?.hostUri,
+    Constants.expoGoConfig?.packagerOpts?.hostUri,
+  ];
 
-  if (hostUri && typeof hostUri === 'string') {
-    // hostUri usually looks like "192.168.1.12:8081" in Expo dev mode.
-    return hostUri.split(':')[0];
+  const firstHostUriCandidate = hostUriCandidates.find((candidate) => typeof candidate === 'string' && candidate.length > 0);
+
+  if (firstHostUriCandidate) {
+    // hostUri/debuggerHost usually look like "192.168.1.12:8081" in Expo dev mode.
+    return firstHostUriCandidate.split(':')[0];
   }
 
   // Fallback for environments where expoConfig hostUri is unavailable.
@@ -55,13 +61,14 @@ function isLikelyLocalNetworkUrl(url) {
 }
 
 const emulatorBaseUrl = Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
+const isLikelyPhysicalDevice = Platform.OS !== 'web' && Boolean(Constants.isDevice);
 const inferredHost = inferExpoDevHost();
 const inferredBaseUrl = inferredHost ? `http://${inferredHost}:5000` : emulatorBaseUrl;
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL;
 
 const normalizedConfiguredBaseUrl = toApiBaseUrl(configuredBaseUrl);
 const normalizedInferredBaseUrl = toApiBaseUrl(inferredBaseUrl);
-const normalizedEmulatorBaseUrl = toApiBaseUrl(emulatorBaseUrl);
+const normalizedEmulatorBaseUrl = isLikelyPhysicalDevice ? null : toApiBaseUrl(emulatorBaseUrl);
 
 const preferInferredBeforeConfigured =
   Boolean(normalizedConfiguredBaseUrl) &&

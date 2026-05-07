@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
-import api, { storeToken, storeUser, getResolvedApiBaseUrl } from '../services/api';
+import api, { storeToken, storeUser, getResolvedApiBaseUrl, API_BASE_URL_CANDIDATES } from '../services/api';
 import { COLORS, shadow } from '../theme';
 
 export default function LoginScreen({ navigation, route }) {
@@ -55,9 +55,10 @@ export default function LoginScreen({ navigation, route }) {
 
       if (isTimeout || isNetworkError) {
         const apiUrl = getResolvedApiBaseUrl();
+        const triedUrls = API_BASE_URL_CANDIDATES.join(', ');
         Alert.alert(
           'Server unreachable',
-          `Cannot reach ${apiUrl}. The app already retries alternate local hosts automatically. If this keeps failing on a real phone, keep your phone and computer on the same Wi-Fi and restart Expo so it can detect the new LAN IP.`
+          `Cannot reach ${apiUrl}. Tried: ${triedUrls}. If this keeps failing on a real phone, set EXPO_PUBLIC_API_URL in mobile/.env to your computer LAN IP (example: http://192.168.x.x:5000), keep phone and computer on the same Wi-Fi, and restart Expo.`
         );
         return;
       }
